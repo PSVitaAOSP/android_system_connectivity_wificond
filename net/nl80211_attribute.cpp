@@ -41,7 +41,7 @@ void BaseNL80211Attr::InitHeaderAndResize(int attribute_id,
 
 int BaseNL80211Attr::GetAttributeId() const {
   const nlattr* header = reinterpret_cast<const nlattr*>(data_.data());
-  return header->nla_type;
+  return header->nla_type & NLA_TYPE_MASK;
 }
 
 bool BaseNL80211Attr::IsValid() const {
@@ -66,7 +66,8 @@ bool BaseNL80211Attr::GetAttributeImpl(const uint8_t* buf,
   const uint8_t* end_ptr = buf + len;
   while (ptr + NLA_HDRLEN <= end_ptr) {
     const nlattr* header = reinterpret_cast<const nlattr*>(ptr);
-    if (header->nla_type == attr_id) {
+    // Kernels set NLA_F_NESTED on nests such as NL80211_ATTR_STA_INFO.
+    if ((header->nla_type & NLA_TYPE_MASK) == attr_id) {
       if (ptr + NLA_ALIGN(header->nla_len) > end_ptr) {
         LOG(ERROR) << "Failed to get attribute: broken nl80211 atrribute.";
         return false;
